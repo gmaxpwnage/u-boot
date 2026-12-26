@@ -17,6 +17,7 @@ static char pin_name[MAX_PIN_NAME_LEN] __section(".data");
 
 static const struct pinctrl_function sdm670_pinctrl_functions[] = {
 	{ "gpio", 0 },
+	{ "qup9", 1 }, /* gpio 6 and 7, I2C to the touch controller */
 	{ "blsp_uart2", 3 }, /* gpio 4 and 5, used for debug uart */
 };
 
