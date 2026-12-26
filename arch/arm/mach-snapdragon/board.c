@@ -21,6 +21,7 @@
 #include <linux/sizes.h>
 #include <lmb.h>
 #include <malloc.h>
+#include <net.h>
 #include <scsi.h>
 #include <soc/qcom/smem.h>
 #include <sort.h>
@@ -227,6 +228,32 @@ void qcom_set_serialno(void)
 		env_set("serial#", serial);
 }
 
+/* Google's bootloader passes the address of the Wi-Fi adapter as text in its devicetree. The OS
+ * gets it in the node that the ethernet0 alias points to, see fdt_fixup_ethernet().
+ */
+static void qcom_set_wlan_address(void)
+{
+	const void *fdt = (const void *)get_prev_bl_fdt_addr();
+	const char *text;
+	u8 address[ARP_HLEN];
+	int node;
+
+	if (env_get("ethaddr") || !fdt || fdt_check_header(fdt))
+		return;
+
+	node = fdt_path_offset(fdt, "/chosen/cdt/cdb2");
+	if (node < 0)
+		return;
+
+	text = fdt_stringlist_get(fdt, node, "wlan_mac1", 0, NULL);
+	if (!text)
+		return;
+
+	string_to_enetaddr(text, address);
+	if (is_valid_ethaddr(address))
+		eth_env_set_enetaddr("ethaddr", address);
+}
+
 /* Sets up the "board", and "soc" environment variables as well as constructing the devicetree
  * path, with a few quirks to handle non-standard dtb filenames. This is not meant to be a
  * comprehensive solution to automatically picking the DTB, but aims to be correct for the
@@ -346,6 +373,7 @@ static void configure_env(void)
 	env_set("fdtfile", dt_path);
 
 	qcom_set_serialno();
+	qcom_set_wlan_address();
 }
 
 static void qcom_show_boot_context(void)
