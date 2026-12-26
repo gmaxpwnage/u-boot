@@ -1,0 +1,181 @@
+#include <dt-bindings/reset/qcom,sdm845-aoss.h>
+#include <dt-bindings/reset/qcom,sdm845-pdc.h>
+
+/ {
+	aliases {
+		serial0 = &dbg_uart;
+		/* U-Boot stores the address of the adapter in this node */
+		ethernet0 = &wifi;
+	};
+
+	/* Signals between this processor and the modem */
+	smp2p-mpss {
+		compatible = "qcom,smp2p";
+		qcom,smem = <435>, <428>;
+		interrupts = <GIC_SPI 451 IRQ_TYPE_EDGE_RISING>;
+		mboxes = <&apss_shared 14>;
+		qcom,local-pid = <0>;
+		qcom,remote-pid = <1>;
+
+		modem_smp2p_out: master-kernel {
+			qcom,entry-name = "master-kernel";
+			#qcom,smem-state-cells = <1>;
+		};
+
+		modem_smp2p_in: slave-kernel {
+			qcom,entry-name = "slave-kernel";
+			interrupt-controller;
+			#interrupt-cells = <2>;
+		};
+	};
+
+	/* The same with the audio processor */
+	smp2p-lpass {
+		compatible = "qcom,smp2p";
+		qcom,smem = <443>, <429>;
+		interrupts = <GIC_SPI 172 IRQ_TYPE_EDGE_RISING>;
+		mboxes = <&apss_shared 26>;
+		qcom,local-pid = <0>;
+		qcom,remote-pid = <2>;
+	};
+};
+
+&soc {
+	remoteproc_mpss: remoteproc@4080000 {
+		compatible = "qcom,sdm670-mss-pil";
+		reg = <0 0x04080000 0 0x408>, <0 0x04180000 0 0x48>;
+		reg-names = "qdsp6", "rmb";
+
+		interrupts-extended = <&intc GIC_SPI 266 IRQ_TYPE_EDGE_RISING>,
+				      <&modem_smp2p_in 0 IRQ_TYPE_EDGE_RISING>,
+				      <&modem_smp2p_in 1 IRQ_TYPE_EDGE_RISING>,
+				      <&modem_smp2p_in 2 IRQ_TYPE_EDGE_RISING>,
+				      <&modem_smp2p_in 3 IRQ_TYPE_EDGE_RISING>;
+		interrupt-names = "wdog", "fatal", "ready", "handover", "stop-ack";
+
+		clocks = <&gcc GCC_MSS_CFG_AHB_CLK>,
+			 <&gcc GCC_MSS_Q6_MEMNOC_AXI_CLK>,
+			 <&gcc GCC_BOOT_ROM_AHB_CLK>,
+			 <&gcc GCC_MSS_GPLL0_DIV_CLK_SRC>,
+			 <&gcc GCC_MSS_SNOC_AXI_CLK>,
+			 <&gcc GCC_MSS_MFAB_AXIS_CLK>,
+			 <&gcc GCC_PRNG_AHB_CLK>,
+			 <&rpmhcc RPMH_CXO_CLK>;
+		clock-names = "iface", "bus", "mem", "gpll0_mss",
+			      "snoc_axi", "mnoc_axi", "prng", "xo";
+
+		qcom,qmp = <&aoss_qmp>;
+		qcom,smem-states = <&modem_smp2p_out 0>;
+		qcom,smem-state-names = "stop";
+
+		resets = <&aoss_reset AOSS_CC_MSS_RESTART>,
+			 <&pdc_reset PDC_MODEM_SYNC_RESET>;
+		reset-names = "mss_restart", "pdc_reset";
+
+		power-domains = <&rpmhpd SDM670_CX>,
+				<&rpmhpd SDM670_MX>,
+				<&rpmhpd SDM670_MSS>;
+		power-domain-names = "cx", "mx", "mss";
+
+		mba {
+			memory-region = <&mba_region>;
+		};
+
+		mpss {
+			memory-region = <&mpss_region>;
+		};
+
+		glink-edge {
+			interrupts = <GIC_SPI 449 IRQ_TYPE_EDGE_RISING>;
+			label = "modem";
+			qcom,remote-pid = <1>;
+			mboxes = <&apss_shared 12>;
+		};
+	};
+
+	pdc_reset: reset-controller@b2e0000 {
+		compatible = "qcom,sdm845-pdc-global";
+		reg = <0 0x0b2e0000 0 0x20000>;
+		#reset-cells = <1>;
+	};
+
+	aoss_reset: reset-controller@c2a0000 {
+		compatible = "qcom,sdm845-aoss-cc";
+		reg = <0 0x0c2a0000 0 0x31000>;
+		#reset-cells = <1>;
+	};
+
+	aoss_qmp: power-management@c300000 {
+		compatible = "qcom,sdm670-aoss-qmp", "qcom,aoss-qmp";
+		reg = <0 0x0c300000 0 0x400>;
+		interrupts = <GIC_SPI 389 IRQ_TYPE_EDGE_RISING>;
+		mboxes = <&apss_shared 0>;
+		#clock-cells = <0>;
+	};
+
+	apss_shared: mailbox@17990000 {
+		compatible = "qcom,sdm845-apss-shared";
+		reg = <0 0x17990000 0 0x1000>;
+		#mbox-cells = <1>;
+	};
+
+	remoteproc_adsp: remoteproc@62400000 {
+		compatible = "qcom,sdm670-adsp-pas";
+		reg = <0 0x62400000 0 0x100>;
+		memory-region = <&adsp_mem>;
+
+		glink-edge {
+			interrupts = <GIC_SPI 170 IRQ_TYPE_EDGE_RISING>;
+			label = "lpass";
+			qcom,remote-pid = <2>;
+			mboxes = <&apss_shared 24>;
+		};
+	};
+
+	/* Packets between this processor and the modem */
+	ipa: ipa@1e40000 {
+		compatible = "qcom,sdm670-ipa";
+		reg = <0 0x01e40000 0 0x9000>,
+		      <0 0x01e04000 0 0x2c000>;
+		reg-names = "ipa", "gsi";
+		interrupts = <GIC_SPI 311 IRQ_TYPE_EDGE_RISING>,
+			     <GIC_SPI 432 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "ipa", "gsi";
+		memory-region = <&ipa_fw_mem>;
+		iommus = <&apps_smmu 0x0720 0x0>,
+			 <&apps_smmu 0x0721 0x0>,
+			 <&apps_smmu 0x0722 0x0>;
+	};
+
+	wifi: wifi@18800000 {
+		compatible = "qcom,wcn3990-wifi";
+		reg = <0 0x18800000 0 0x800000>;
+		reg-names = "membase";
+		memory-region = <&wlan_msa_mem>;
+		clock-names = "cxo_ref_clk_pin";
+		clocks = <&rpmhcc RPMH_RF_CLK2>;
+		interrupts = <GIC_SPI 414 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 415 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 416 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 417 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 418 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 419 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 420 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 421 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 422 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 423 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 424 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 425 IRQ_TYPE_LEVEL_HIGH>;
+		iommus = <&apps_smmu 0x0040 0x1>;
+	};
+};
+
+&qupv3_id_1 {
+	dbg_uart: serial@a90000 {
+		compatible = "qcom,geni-debug-uart";
+		reg = <0 0x00a90000 0 0x4000>;
+		clocks = <&gcc GCC_QUPV3_WRAP1_S4_CLK>;
+		clock-names = "se";
+		interrupts = <GIC_SPI 357 IRQ_TYPE_LEVEL_HIGH>;
+	};
+};
