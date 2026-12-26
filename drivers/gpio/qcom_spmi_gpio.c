@@ -734,9 +734,10 @@ static int qcom_spmi_pmic_gpio_probe(struct udevice *dev)
 
 		pad->base = plat->pid + i * PMIC_GPIO_ADDRESS_RANGE;
 
+		/* Pins owned by another processor cannot be read: leave them disabled */
 		ret = spmi_pmic_gpio_populate(plat, pad);
 		if (ret < 0)
-			return ret;
+			dev_dbg(dev, "pin %d is not available: %d\n", i + 1, ret);
 	}
 
 	return 0;
@@ -745,6 +746,7 @@ static int qcom_spmi_pmic_gpio_probe(struct udevice *dev)
 static const struct udevice_id qcom_spmi_pmic_gpio_ids[] = {
 	{ .compatible = "qcom,pm6150l-gpio" },
 	{ .compatible = "qcom,pm6350-gpio" },
+	{ .compatible = "qcom,pm660-gpio" },
 	{ .compatible = "qcom,pm660l-gpio" },
 	{ .compatible = "qcom,pm7325-gpio" },
 	{ .compatible = "qcom,pm7550-gpio" },
