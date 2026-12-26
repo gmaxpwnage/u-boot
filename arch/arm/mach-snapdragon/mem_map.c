@@ -119,6 +119,10 @@ static void configure_reserved_memory(void)
 		 * be marked valid too. */
 		if (fdt_getprop(gd->fdt_blob, rmem, "compatible", NULL))
 			attrs = PTE_TYPE_VALID | PTE_BLOCK_MEMTYPE(MT_NORMAL);
+#ifdef CONFIG_CMD_PMIC /* only for the log readout */
+		if (!strncmp("debug-info@", fdt_get_name(gd->fdt_blob, rmem, NULL), strlen("debug-info@")))
+			attrs = PTE_TYPE_VALID | PTE_BLOCK_MEMTYPE(MT_NORMAL);
+#endif
 
 		// FIXME: Check the actual region for overlaps with U-Boot
 		if (!strncmp("bootloader@", fdt_get_name(gd->fdt_blob, rmem, NULL), strlen("bootloader@")))

@@ -526,6 +526,27 @@ static void do_acmd_complete(struct usb_ep *ep, struct usb_request *req)
 		fastboot_acmd_complete();
 }
 
+#ifdef CONFIG_CMD_PMIC /* only for the log readout: "fastboot get_staged" hands over memory */
+static const char *upload_next;
+static unsigned int upload_left;
+
+static void upload_on_complete(struct usb_ep *ep, struct usb_request *req)
+{
+	unsigned int size = min(upload_left, (unsigned int)EP_BUFFER_SIZE);
+
+	if (req->status)
+		return;
+	if (!size) {
+		fastboot_func->in_req->complete = fastboot_complete;
+		fastboot_tx_write_str("OKAY");
+		return;
+	}
+	fastboot_tx_write(upload_next, size);
+	upload_next += size;
+	upload_left -= size;
+}
+#endif
+
 static void rx_handler_command(struct usb_ep *ep, struct usb_request *req)
 {
 	char *cmdbuf = req->buf;
@@ -534,6 +555,20 @@ static void rx_handler_command(struct usb_ep *ep, struct usb_request *req)
 
 	if (req->status != 0 || req->length == 0)
 		return;
+
+#ifdef CONFIG_CMD_PMIC
+	if (req->actual == 6 && !strncmp(cmdbuf, "upload", 6)) {
+		upload_next = (const char *)env_get_hex("upaddr", 0);
+		upload_left = upload_next ? env_get_hex("upsize", 0) : 0;
+		snprintf(response, sizeof(response), "DATA%08x", upload_left);
+		fastboot_func->in_req->complete = upload_on_complete;
+		fastboot_tx_write_str(response);
+		*cmdbuf = '\0';
+		req->actual = 0;
+		usb_ep_queue(ep, req, 0);
+		return;
+	}
+#endif
 
 	if (req->actual < req->length) {
 		cmdbuf[req->actual] = '\0';
