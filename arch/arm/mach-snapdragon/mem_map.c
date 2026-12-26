@@ -122,6 +122,14 @@ static void configure_reserved_memory(void)
 #ifdef CONFIG_CMD_PMIC /* only for the log readout */
 		if (!strncmp("debug-info@", fdt_get_name(gd->fdt_blob, rmem, NULL), strlen("debug-info@")))
 			attrs = PTE_TYPE_VALID | PTE_BLOCK_MEMTYPE(MT_NORMAL);
+		/* The modem image is loaded by hand; uncached, so nothing reads it once
+		 * the modem owns it. Shared memory has locked parts next to ours, so no prefetching there either */
+		if (!strncmp("mpss@", fdt_get_name(gd->fdt_blob, rmem, NULL), strlen("mpss@")) ||
+		    !strncmp("wlan-msa@", fdt_get_name(gd->fdt_blob, rmem, NULL), strlen("wlan-msa@")) ||
+		    !strncmp("ipa-fw@", fdt_get_name(gd->fdt_blob, rmem, NULL), strlen("ipa-fw@")) ||
+		    !strncmp("adsp@", fdt_get_name(gd->fdt_blob, rmem, NULL), strlen("adsp@")) ||
+		    !strncmp("smem@", fdt_get_name(gd->fdt_blob, rmem, NULL), strlen("smem@")))
+			attrs = PTE_TYPE_VALID | PTE_BLOCK_MEMTYPE(MT_NORMAL_NC);
 #endif
 
 		// FIXME: Check the actual region for overlaps with U-Boot
