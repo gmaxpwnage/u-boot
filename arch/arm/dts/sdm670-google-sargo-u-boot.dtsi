@@ -123,6 +123,8 @@
 		compatible = "qcom,sdm670-adsp-pas";
 		reg = <0 0x62400000 0 0x100>;
 		memory-region = <&adsp_mem>;
+		/* How its programs reach samples in memory */
+		iommus = <&apps_smmu 0x1801 0x0>;
 
 		glink-edge {
 			interrupts = <GIC_SPI 170 IRQ_TYPE_EDGE_RISING>;
