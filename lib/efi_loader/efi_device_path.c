@@ -684,7 +684,12 @@ static void *dp_part_node(void *buf, struct blk_desc *desc, int part)
 		else
 			hddp->partmap_type = 1;
 
-		switch (desc->sig_type) {
+		/*
+		 * A GPT partition has a GUID of its own even when the GUID of
+		 * the disk is zero, which leaves sig_type at SIG_TYPE_NONE.
+		 */
+		switch (desc->part_type == PART_TYPE_EFI ? SIG_TYPE_GUID :
+							   desc->sig_type) {
 		case SIG_TYPE_NONE:
 		default:
 			hddp->signature_type = 0;
