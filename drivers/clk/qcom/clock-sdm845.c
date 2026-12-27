@@ -53,8 +53,8 @@ static const struct freq_tbl ftbl_gcc_sdcc1_apps_clk_src[] = {
 	F(25000000, CFG_CLK_SRC_GPLL0_EVEN, 6, 1, 2),
 	F(50000000, CFG_CLK_SRC_GPLL0_EVEN, 6, 0, 0),
 	F(100000000, CFG_CLK_SRC_GPLL0, 6, 0, 0),
-	F(192000000, CFG_CLK_SRC_GPLL6, 2, 0, 0),
-	F(384000000, CFG_CLK_SRC_GPLL6, 1, 0, 0),
+	/* No 384 MHz: the lookup rounds up, and the host asks for 201.5 MHz */
+	F(192000000, CFG_CLK_SRC_GPLL6_OUT_MAIN, 2, 0, 0),
 	{ }
 };
 
