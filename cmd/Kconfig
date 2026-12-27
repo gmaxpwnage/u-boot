@@ -1327,6 +1327,15 @@ config CMD_PWM
 	help
 	  Control PWM channels, this allows invert/config/enable/disable PWM channels.
 
+config CMD_QCOM_SLOT
+	bool "slot_ok - mark an Android boot slot as working"
+	depends on ARCH_SNAPDRAGON && EFI_PARTITION
+	help
+	  Qualcomm's Android bootloader leaves a boot slot after a few starts
+	  unless the started system marks the slot as successful. This command
+	  sets that mark, in both copies of the partition table. For systems
+	  that U-Boot starts from a slot and that do not know about slots.
+
 config CMD_GPT
 	bool "GPT (GUID Partition Table) command"
 	select EFI_PARTITION
