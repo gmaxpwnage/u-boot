@@ -131,7 +131,26 @@
 			label = "lpass";
 			qcom,remote-pid = <2>;
 			mboxes = <&apss_shared 24>;
+
+			fastrpc {
+				compatible = "qcom,fastrpc";
+				qcom,glink-channels = "fastrpcglink-apps-dsp";
+				label = "adsp";
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				compute-cb@3 {
+					compatible = "qcom,fastrpc-compute-cb";
+					reg = <3>;
+					iommus = <&apps_smmu 0x1803 0x0>;
+				};
+			};
 		};
+	};
+
+	/* Motion, compass, pressure, light and proximity, which programs of the audio processor read */
+	sensors {
+		compatible = "libernt,adsp-sensors";
 	};
 
 	/* Packets between this processor and the modem */
