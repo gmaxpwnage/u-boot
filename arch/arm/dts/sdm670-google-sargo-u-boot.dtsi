@@ -153,6 +153,13 @@
 		compatible = "libernt,adsp-sensors";
 	};
 
+	/* Behind a program of the secure world, which has the bus to it */
+	fingerprint {
+		compatible = "fpc,fpc1022";
+		irq-gpios = <&tlmm 121 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&tlmm 134 GPIO_ACTIVE_LOW>;
+	};
+
 	/* Packets between this processor and the modem */
 	ipa: ipa@1e40000 {
 		compatible = "qcom,sdm670-ipa";
