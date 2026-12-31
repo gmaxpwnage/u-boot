@@ -254,6 +254,45 @@ static void qcom_set_wlan_address(void)
 		eth_env_set_enetaddr("ethaddr", address);
 }
 
+/* Google's bootloader also knows where the phone was sold, as a number in its command line. The
+ * limits of the Wi-Fi radio depend on that, so the OS gets the name in the node of the radio.
+ */
+static void qcom_set_wlan_region(void *blob)
+{
+	static const char * const regions[] = { "JPN", "ROW", "VZW", "USA" };
+	const void *fdt = (const void *)get_prev_bl_fdt_addr();
+	const char *cmdline;
+	char number[4];
+	int node;
+
+	if (fdt_node_check_compatible(blob, 0, "google,sargo") || !fdt || fdt_check_header(fdt))
+		return;
+
+	node = fdt_path_offset(fdt, "/chosen");
+	if (node < 0)
+		return;
+
+	cmdline = fdt_stringlist_get(fdt, node, "bootargs", 0, NULL);
+	if (!cmdline || get_cmdline_option(cmdline, "androidboot.hardware.radio.subtype=", number,
+					   sizeof(number)))
+		return;
+
+	if (number[1] || number[0] < '0' || number[0] - '0' >= ARRAY_SIZE(regions))
+		return;
+
+	node = fdt_path_offset(blob, "/soc@0/wifi@18800000");
+	if (node >= 0)
+		fdt_setprop_string(blob, node, "libernt,region", regions[number[0] - '0']);
+}
+
+/* Boards with their own changes replace this */
+__weak int ft_board_setup(void *blob, struct bd_info *bd)
+{
+	qcom_set_wlan_region(blob);
+
+	return 0;
+}
+
 /* Sets up the "board", and "soc" environment variables as well as constructing the devicetree
  * path, with a few quirks to handle non-standard dtb filenames. This is not meant to be a
  * comprehensive solution to automatically picking the DTB, but aims to be correct for the
