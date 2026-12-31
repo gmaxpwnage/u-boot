@@ -209,9 +209,10 @@
 };
 
 /*
- * The parts of the storage that LiberNT may write, as first sector and number of sectors: system_b and vendor_b.
- * Its driver keeps the rest read-only, which holds Android, the boot loaders and the calibration of the radio.
+ * The parts of the storage that LiberNT may write, as first sector and number of sectors: system_b, then vendor_b
+ * and userdata, which follow each other. Its driver keeps the rest read-only, which holds the boot loaders, the backup
+ * partition table and the calibration of the radio.
  */
 &sdhc_1 {
-	libernt,writable-sectors = <7832576 6381568>, <15787008 1572864>;
+	libernt,writable-sectors = <7832576 6381568>, <15787008 106355679>;
 };
